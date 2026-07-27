@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Team Hub — Room Tracker, Knowledge Base &amp; Configuration Guides</title>
+<style>
+  :root{
+    --navy:#1F3864; --blue:#2E5597; --lightblue:#DCE6F1; --green:#E2EFDA;
+    --gray:#f4f5f7; --text:#222; --border:#d7dce2;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family:Arial, Helvetica, sans-serif; margin:0; background:var(--gray); color:var(--text);
+  }
+  header{
+    background:var(--navy); color:#fff; padding:18px 28px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  }
+  header h1{margin:0; font-size:20px;}
+  header p{margin:2px 0 0; font-size:12px; color:#c9d4e6;}
+  nav{display:flex; gap:6px; padding:14px 28px 0; background:var(--gray); flex-wrap:wrap;}
+  nav button{
+    border:none; background:#e4e8ee; color:var(--navy); padding:10px 18px; border-radius:8px 8px 0 0;
+    font-size:14px; font-weight:bold; cursor:pointer;
+  }
+  nav button.active{background:#fff; box-shadow:0 -2px 4px rgba(0,0,0,0.05);}
+  main{background:#fff; margin:0 28px 28px; padding:22px; border-radius:0 8px 8px 8px; box-shadow:0 1px 4px rgba(0,0,0,0.08);}
+  .view{display:none;}
+  .view.active{display:block;}
+  .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center;}
+  input, select, textarea{
+    font-family:inherit; font-size:13px; padding:8px 10px; border:1px solid var(--border); border-radius:6px;
+  }
+  textarea{width:100%; resize:vertical;}
+  .btn{
+    background:var(--blue); color:#fff; border:none; padding:9px 16px; border-radius:6px; font-size:13px;
+    font-weight:bold; cursor:pointer;
+  }
+  .btn.secondary{background:#fff; color:var(--blue); border:1px solid var(--blue);}
+  .btn.danger{background:#fff; color:#b3261e; border:1px solid #b3261e;}
+  .btn.small{padding:5px 10px; font-size:12px;}
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th, td{border:1px solid var(--border); padding:9px 10px; text-align:left; vertical-align:top;}
+  th{background:var(--navy); color:#fff; font-size:12px;}
+  tr:nth-child(even){background:var(--lightblue);}
+  .status-pill{padding:3px 10px; border-radius:12px; font-size:11px; font-weight:bold; display:inline-block;}
+  .status-Not\ Started{background:#eee;color:#555;}
+  .status-In\ Progress{background:#fff3cd;color:#8a6d00;}
+  .status-Tested{background:#d6e9ff;color:#0b4a8f;}
+  .status-Deployed{background:var(--green);color:#2e6b2e;}
+  .question-pill{
+    display:inline-block; padding:2px 9px; border-radius:10px; font-size:11px; font-weight:bold;
+    background:#fde8e8; color:#a12626;
+  }
+  .card{
+    border:1px solid var(--border); border-radius:8px; padding:14px 16px; margin-bottom:12px; background:#fafbfc;
+  }
+  .card h3{margin:0 0 4px; font-size:15px; color:var(--navy);}
+  .tag{
+    display:inline-block; background:var(--lightblue); color:var(--navy); font-size:11px; font-weight:bold;
+    padding:2px 8px; border-radius:10px; margin-right:6px;
+  }
+  .card p{font-size:13px; line-height:1.5; white-space:pre-wrap; margin:8px 0 0;}
+  .card .card-footer{display:flex; align-items:center; gap:12px; margin-top:10px; flex-wrap:wrap;}
+  .pdf-link{font-size:12px; font-weight:bold; color:var(--blue); text-decoration:none;}
+  .pdf-link:hover{text-decoration:underline;}
+  .pdf-missing{font-size:12px; color:#999; font-style:italic;}
+  .empty{color:#888; font-style:italic; padding:20px; text-align:center;}
+  .modal-bg{
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,0.35); align-items:center; justify-content:center; z-index:10; overflow-y:auto; padding:30px 0;
+  }
+  .modal-bg.active{display:flex;}
+  .modal{background:#fff; padding:22px; border-radius:10px; width:480px; max-width:92vw; max-height:88vh; overflow:auto;}
+  .modal h2{margin-top:0; font-size:16px; color:var(--navy);}
+  .field{margin-bottom:12px;}
+  .field label{display:block; font-size:12px; font-weight:bold; margin-bottom:4px; color:#444;}
+  .field input, .field select, .field textarea{width:100%;}
+  .modal-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:14px;}
+  .footer-note{font-size:11px; color:#999; text-align:center; margin-top:10px;}
+  .stats{display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;}
+  .stat{background:var(--lightblue); border-radius:8px; padding:10px 16px; font-size:12px; color:var(--navy); font-weight:bold;}
+  .stat span{display:block; font-size:20px;}
+
+  /* Questions mini-list inside room modal */
+  .questions-box{border:1px solid var(--border); border-radius:8px; padding:10px; background:#fafbfc;}
+  .question-row{display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid #eceff2;}
+  .question-row:last-child{border-bottom:none;}
+  .question-row span{flex:1; font-size:13px;}
+  .question-row.answered span{text-decoration:line-through; color:#888;}
+  .add-question-row{display:flex; gap:6px; margin-top:8px;}
+  .add-question-row input{flex:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Team Hub</h1>
+    <p>Room / Project Tracker, Knowledge Base &amp; Configuration Guides — built in-house for team consistency and organization</p>
+  </div>
+  <div>
+    <button class="btn secondary" onclick="exportData()">Export Backup</button>
+    <label class="btn secondary" style="cursor:pointer;">Import
+      <input type="file" accept="application/json" style="display:none" onchange="importData(event)">
+    </label>
+  </div>
+</header>
+
+<nav>
+  <button id="tab-tracker" class="active" onclick="switchTab('tracker')">Room / Project Tracker</button>
+  <button id="tab-kb" onclick="switchTab('kb')">Knowledge Base</button>
+  <button id="tab-manuals" onclick="switchTab('manuals')">Configuration Guides</button>
+</nav>
+
+<main>
+
+  <!-- ROOM TRACKER VIEW -->
+  <div id="view-tracker" class="view active">
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <input id="search-rooms" placeholder="Search room name or notes..." oninput="renderRooms()" style="flex:1; min-width:180px;">
+      <select id="filter-type" onchange="renderRooms()">
+        <option value="">All Types</option>
+        <option>Teams</option>
+        <option>Open Space</option>
+        <option>Auditorium</option>
+        <option>GOFO</option>
+        <option>Non-GOFO</option>
+        <option>Standard Conference Room</option>
+        <option>Executive Conference Room</option>
+        <option>Other</option>
+      </select>
+      <select id="filter-status" onchange="renderRooms()">
+        <option value="">All Statuses</option>
+        <option>Not Started</option><option>In Progress</option><option>Tested</option><option>Deployed</option>
+      </select>
+      <button class="btn" onclick="openRoomModal()">+ Add Room</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Room / Project</th><th>Type</th><th>Status</th><th>Owner</th><th>Notes</th><th>Questions</th><th></th></tr>
+      </thead>
+      <tbody id="room-rows"></tbody>
+    </table>
+    <div id="rooms-empty" class="empty" style="display:none;">No rooms yet — click "+ Add Room" to start tracking.</div>
+  </div>
+
+  <!-- KNOWLEDGE BASE VIEW -->
+  <div id="view-kb" class="view">
+    <div class="toolbar">
+      <input id="search-kb" placeholder="Search guides..." oninput="renderKB()" style="flex:1; min-width:180px;">
+      <select id="filter-cat" onchange="renderKB()">
+        <option value="">All Categories</option>
+        <option>Room Configuration Guide</option>
+        <option>Device Configuration</option>
+        <option>Troubleshooting</option>
+        <option>Naming Conventions / GUI Standards</option>
+        <option>Deployment Checklist</option>
+        <option>Other</option>
+      </select>
+      <button class="btn" onclick="openKBModal()">+ Add Guide</button>
+    </div>
+    <div id="kb-list"></div>
+    <div id="kb-empty" class="empty" style="display:none;">No guides yet — click "+ Add Guide" to start documenting.</div>
+  </div>
+
+  <!-- CONFIGURATION GUIDES / MANUALS VIEW -->
+  <div id="view-manuals" class="view">
+    <div class="toolbar">
+      <input id="search-manuals" placeholder="Search manuals..." oninput="renderManuals()" style="flex:1; min-width:180px;">
+      <select id="filter-manual-cat" onchange="renderManuals()">
+        <option value="">All Categories</option>
+        <option>Audio</option>
+        <option>Video</option>
+        <option>Network</option>
+        <option>Control Processor</option>
+        <option>DSP</option>
+        <option>Camera</option>
+        <option>Other</option>
+      </select>
+      <button class="btn" onclick="openManualModal()">+ Add Manual</button>
+    </div>
+    <div id="manuals-list"></div>
+    <div id="manuals-empty" class="empty" style="display:none;">No manuals yet — click "+ Add Manual" to start building this library.</div>
+  </div>
+
+  <p class="footer-note">All data is stored locally in this browser file (no external server, no cloud sync) — use Export/Import to share or back up. Large PDF libraries should stay reasonably sized since imported PDFs are stored in this browser's local storage.</p>
+</main>
+
+<!-- ROOM MODAL -->
+<div class="modal-bg" id="room-modal-bg">
+  <div class="modal">
+    <h2 id="room-modal-title">Add Room / Project</h2>
+    <input type="hidden" id="room-id">
+    <div class="field"><label>Room / Project Name</label><input id="room-name" placeholder="e.g. 2515 Conference Room"></div>
+    <div class="field"><label>Type</label>
+      <select id="room-type">
+        <option>Teams</option>
+        <option>Open Space</option>
+        <option>Auditorium</option>
+        <option>GOFO</option>
+        <option>Non-GOFO</option>
+        <option>Standard Conference Room</option>
+        <option>Executive Conference Room</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label>Status</label>
+      <select id="room-status">
+        <option>Not Started</option><option>In Progress</option><option>Tested</option><option>Deployed</option>
+      </select>
+    </div>
+    <div class="field"><label>Owner</label><input id="room-owner" placeholder="Who's on it"></div>
+    <div class="field"><label>Notes</label><textarea id="room-notes" rows="3" placeholder="Blockers, next steps, links to docs..."></textarea></div>
+    <div class="field">
+      <label>Questions</label>
+      <div class="questions-box">
+        <div id="question-rows"></div>
+        <div class="add-question-row">
+          <input id="new-question-text" placeholder="Add a question...">
+          <button type="button" class="btn small" onclick="addQuestionToCurrentRoom()">Add</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn danger" id="room-delete-btn" style="display:none;" onclick="deleteRoom()">Delete</button>
+      <button class="btn secondary" onclick="closeRoomModal()">Cancel</button>
+      <button class="btn" onclick="saveRoom()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- KB MODAL -->
+<div class="modal-bg" id="kb-modal-bg">
+  <div class="modal">
+    <h2 id="kb-modal-title">Add Guide</h2>
+    <input type="hidden" id="kb-id">
+    <div class="field"><label>Title</label><input id="kb-title" placeholder="e.g. Layer 1 Troubleshooting Checklist"></div>
+    <div class="field"><label>Category</label>
+      <select id="kb-cat">
+        <option>Room Configuration Guide</option>
+        <option>Device Configuration</option>
+        <option>Troubleshooting</option>
+        <option>Naming Conventions / GUI Standards</option>
+        <option>Deployment Checklist</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label>Content / Notes</label><textarea id="kb-content" rows="6" placeholder="Steps, standards, or notes — keep it generic/non-confidential."></textarea></div>
+    <div class="field">
+      <label>Attach PDF (optional)</label>
+      <input type="file" id="kb-pdf-file" accept="application/pdf" onchange="handleKBPdfSelect(event)">
+      <div id="kb-pdf-current" style="font-size:12px; color:#666; margin-top:4px;"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn danger" id="kb-delete-btn" style="display:none;" onclick="deleteKB()">Delete</button>
+      <button class="btn secondary" onclick="closeKBModal()">Cancel</button>
+      <button class="btn" onclick="saveKB()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANUAL MODAL -->
+<div class="modal-bg" id="manual-modal-bg">
+  <div class="modal">
+    <h2 id="manual-modal-title">Add Manual</h2>
+    <input type="hidden" id="manual-id">
+    <div class="field"><label>Title</label><input id="manual-title" placeholder="e.g. NTP Server Configuration"></div>
+    <div class="field"><label>Category</label>
+      <select id="manual-cat">
+        <option>Audio</option>
+        <option>Video</option>
+        <option>Network</option>
+        <option>Control Processor</option>
+        <option>DSP</option>
+        <option>Camera</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label>Notes (what it's for)</label><textarea id="manual-notes" rows="4" placeholder="What this manual covers, when to use it..."></textarea></div>
+    <div class="field">
+      <label>Attach PDF (optional)</label>
+      <input type="file" id="manual-pdf-file" accept="application/pdf" onchange="handleManualPdfSelect(event)">
+      <div id="manual-pdf-current" style="font-size:12px; color:#666; margin-top:4px;"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn danger" id="manual-delete-btn" style="display:none;" onclick="deleteManual()">Delete</button>
+      <button class="btn secondary" onclick="closeManualModal()">Cancel</button>
+      <button class="btn" onclick="saveManual()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORE_KEY = 'team_hub_data_v2';
+
+const seedData = {
+  rooms: [
+    { id: 1, name: 'Sample Conference Room', type: 'Standard Conference Room', status: 'Deployed', owner: 'You', notes: 'Example entry — edit or delete. Shows what a finished tracker row looks like.', questions: [] },
+    { id: 2, name: 'Sample Open Space Room', type: 'Open Space', status: 'In Progress', owner: 'You', notes: 'Example entry — replace with a real room/project.', questions: [
+      { id: 1, text: 'Does this space need dual displays?', answered: false },
+      { id: 2, text: 'Confirmed ceiling mic placement with facilities?', answered: true }
+    ] }
+  ],
+  kb: [
+    {
+      id: 1,
+      title: 'Standard Room Programming Checklist (Template)',
+      cat: 'Deployment Checklist',
+      content: '1. Confirm equipment list / BOM matches installed hardware.\n2. Instantiate all devices in the framework before coding logic.\n3. Verify communication with each device (ping / serial / toolbelt) before writing control code.\n4. Build and test GUI against the approved design.\n5. Test signal routing (audio, video, control) end-to-end.\n6. Test edge cases (source switching, sanitize/reset events).\n7. Save a known-working backup before pushing any update.\n8. Document configuration and any deviations from the standard template.',
+      pdfFile: '', pdfData: null, pdfName: ''
+    },
+    {
+      id: 2,
+      title: 'Layer 1 Troubleshooting Checklist (Template)',
+      cat: 'Troubleshooting',
+      content: '1. Start at Layer 1 — confirm physical connections and cable terminations before touching code.\n2. Confirm device power and link status.\n3. Verify serial/IP communication independent of the control program.\n4. Roll back to last known-working version if a recent change is suspected.\n5. Isolate the failure to one signal path before making changes.\n6. Document the root cause and fix for future reference.',
+      pdfFile: '', pdfData: null, pdfName: ''
+    },
+    {
+      id: 3,
+      title: 'GUI & Naming Consistency Standards (Template)',
+      cat: 'Naming Conventions / GUI Standards',
+      content: 'Keep source names, device IDs, and labels consistent across rooms of the same type so users get the same experience everywhere. When copying a template to a new room, only room-specific identifiers should change — layout, button placement, and logic should stay standardized unless the room has a documented functional difference.',
+      pdfFile: '', pdfData: null, pdfName: ''
+    },
+    {
+      id: 4,
+      title: 'Teams Rooms Configuration Guide',
+      cat: 'Room Configuration Guide',
+      content: 'Step-by-step configuration guide for Teams Rooms.\n\nTo attach the real PDF: place the file next to this index.html file, then edit this entry (Edit button) — set the "Attach PDF" field, or open the code and set this entry\'s pdfFile to the exact filename (e.g. "teams-rooms-config-guide.pdf").',
+      pdfFile: '', pdfData: null, pdfName: ''
+    },
+    {
+      id: 5,
+      title: 'GOFO / Non-GOFO Rooms Configuration Guide',
+      cat: 'Room Configuration Guide',
+      content: 'Step-by-step configuration guide for GOFO and Non-GOFO rooms.\n\nTo attach the real PDF: place the file next to this index.html file, then edit this entry (Edit button) — set the "Attach PDF" field, or open the code and set this entry\'s pdfFile to the exact filename (e.g. "gofo-nongofo-config-guide.pdf").',
+      pdfFile: '', pdfData: null, pdfName: ''
+    }
+  ],
+  manuals: [
+    { id: 1, title: 'NTP Server Configuration', category: 'Network', notes: 'Placeholder — attach the NTP server configuration manual. Set pdfFile in code or use Edit > Attach PDF once you have the file.', pdfFile: '', pdfData: null, pdfName: '' },
+    { id: 2, title: 'DSP Crosspoint Configuration', category: 'DSP', notes: 'Placeholder — attach the DSP crosspoint configuration manual.', pdfFile: '', pdfData: null, pdfName: '' },
+    { id: 3, title: 'Camera Setup & Presets', category: 'Camera', notes: 'Placeholder — attach the camera configuration manual.', pdfFile: '', pdfData: null, pdfName: '' }
+  ]
+};
+
+function loadData(){
+  const raw = localStorage.getItem(STORE_KEY);
+  if(!raw){
+    localStorage.setItem(STORE_KEY, JSON.stringify(seedData));
+    return JSON.parse(JSON.stringify(seedData));
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if(!parsed.manuals) parsed.manuals = JSON.parse(JSON.stringify(seedData.manuals));
+    parsed.rooms.forEach(r => { if(!r.questions) r.questions = []; });
+    parsed.kb.forEach(k => { if(k.pdfFile === undefined) k.pdfFile = ''; if(k.pdfData === undefined) k.pdfData = null; if(k.pdfName === undefined) k.pdfName = ''; });
+    return parsed;
+  } catch(e){ return JSON.parse(JSON.stringify(seedData)); }
+}
+function saveData(data){ localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+
+let data = loadData();
+let currentRoomQuestions = [];
+
+function switchTab(tab){
+  document.getElementById('tab-tracker').classList.toggle('active', tab==='tracker');
+  document.getElementById('tab-kb').classList.toggle('active', tab==='kb');
+  document.getElementById('tab-manuals').classList.toggle('active', tab==='manuals');
+  document.getElementById('view-tracker').classList.toggle('active', tab==='tracker');
+  document.getElementById('view-kb').classList.toggle('active', tab==='kb');
+  document.getElementById('view-manuals').classList.toggle('active', tab==='manuals');
+}
+
+/* ---------------- ROOM TRACKER ---------------- */
+
+function renderStats(){
+  const total = data.rooms.length;
+  const counts = {'Not Started':0,'In Progress':0,'Tested':0,'Deployed':0};
+  data.rooms.forEach(r => counts[r.status] = (counts[r.status]||0)+1);
+  const el = document.getElementById('stats');
+  el.innerHTML = `
+    <div class="stat">Total<span>${total}</span></div>
+    <div class="stat">Not Started<span>${counts['Not Started']}</span></div>
+    <div class="stat">In Progress<span>${counts['In Progress']}</span></div>
+    <div class="stat">Tested<span>${counts['Tested']}</span></div>
+    <div class="stat">Deployed<span>${counts['Deployed']}</span></div>
+  `;
+}
+
+function renderRooms(){
+  renderStats();
+  const q = document.getElementById('search-rooms').value.toLowerCase();
+  const typeF = document.getElementById('filter-type').value;
+  const statusF = document.getElementById('filter-status').value;
+  const rows = document.getElementById('room-rows');
+  const filtered = data.rooms.filter(r =>
+    (!typeF || r.type===typeF) &&
+    (!statusF || r.status===statusF) &&
+    (!q || r.name.toLowerCase().includes(q) || (r.notes||'').toLowerCase().includes(q))
+  );
+  rows.innerHTML = filtered.map(r => {
+    const openQs = (r.questions||[]).filter(qq => !qq.answered).length;
+    const qBadge = openQs > 0 ? `<span class="question-pill">${openQs} open</span>` : `<span style="font-size:11px;color:#999;">—</span>`;
+    return `
+    <tr>
+      <td><strong>${escapeHtml(r.name)}</strong></td>
+      <td>${escapeHtml(r.type)}</td>
+      <td><span class="status-pill status-${r.status.replace(' ','\\ ')}">${r.status}</span></td>
+      <td>${escapeHtml(r.owner||'')}</td>
+      <td>${escapeHtml(r.notes||'')}</td>
+      <td>${qBadge}</td>
+      <td><button class="btn secondary" onclick="openRoomModal(${r.id})">Edit</button></td>
+    </tr>
+  `;
+  }).join('');
+  document.getElementById('rooms-empty').style.display = filtered.length ? 'none' : 'block';
+}
+
+function renderQuestionRows(){
+  const box = document.getElementById('question-rows');
+  if(currentRoomQuestions.length === 0){
+    box.innerHTML = '<div style="font-size:12px;color:#999;">No questions yet.</div>';
+    return;
+  }
+  box.innerHTML = currentRoomQuestions.map((qq, idx) => `
+    <div class="question-row ${qq.answered ? 'answered' : ''}">
+      <input type="checkbox" ${qq.answered ? 'checked' : ''} onchange="toggleQuestion(${idx})">
+      <span>${escapeHtml(qq.text)}</span>
+      <button type="button" class="btn danger small" onclick="removeQuestion(${idx})">Remove</button>
+    </div>
+  `).join('');
+}
+
+function addQuestionToCurrentRoom(){
+  const input = document.getElementById('new-question-text');
+  const text = input.value.trim();
+  if(!text) return;
+  currentRoomQuestions.push({ id: Date.now(), text, answered: false });
+  input.value = '';
+  renderQuestionRows();
+}
+
+function toggleQuestion(idx){
+  currentRoomQuestions[idx].answered = !currentRoomQuestions[idx].answered;
+  renderQuestionRows();
+}
+
+function removeQuestion(idx){
+  currentRoomQuestions.splice(idx, 1);
+  renderQuestionRows();
+}
+
+function openRoomModal(id){
+  document.getElementById('room-modal-bg').classList.add('active');
+  const delBtn = document.getElementById('room-delete-btn');
+  if(id){
+    const r = data.rooms.find(x=>x.id===id);
+    document.getElementById('room-modal-title').textContent = 'Edit Room / Project';
+    document.getElementById('room-id').value = id;
+    document.getElementById('room-name').value = r.name;
+    document.getElementById('room-type').value = r.type;
+    document.getElementById('room-status').value = r.status;
+    document.getElementById('room-owner').value = r.owner||'';
+    document.getElementById('room-notes').value = r.notes||'';
+    currentRoomQuestions = JSON.parse(JSON.stringify(r.questions||[]));
+    delBtn.style.display = 'inline-block';
+  } else {
+    document.getElementById('room-modal-title').textContent = 'Add Room / Project';
+    document.getElementById('room-id').value = '';
+    document.getElementById('room-name').value = '';
+    document.getElementById('room-type').value = 'Teams';
+    document.getElementById('room-status').value = 'Not Started';
+    document.getElementById('room-owner').value = '';
+    document.getElementById('room-notes').value = '';
+    currentRoomQuestions = [];
+    delBtn.style.display = 'none';
+  }
+  document.getElementById('new-question-text').value = '';
+  renderQuestionRows();
+}
+function closeRoomModal(){ document.getElementById('room-modal-bg').classList.remove('active'); }
+function saveRoom(){
+  const name = document.getElementById('room-name').value.trim();
+  if(!name){ alert('Please enter a room/project name.'); return; }
+  const id = document.getElementById('room-id').value;
+  const obj = {
+    id: id ? Number(id) : Date.now(),
+    name,
+    type: document.getElementById('room-type').value,
+    status: document.getElementById('room-status').value,
+    owner: document.getElementById('room-owner').value.trim(),
+    notes: document.getElementById('room-notes').value.trim(),
+    questions: currentRoomQuestions
+  };
+  if(id){
+    const idx = data.rooms.findIndex(r=>r.id===Number(id));
+    data.rooms[idx] = obj;
+  } else {
+    data.rooms.push(obj);
+  }
+  saveData(data);
+  closeRoomModal();
+  renderRooms();
+}
+function deleteRoom(){
+  const id = Number(document.getElementById('room-id').value);
+  data.rooms = data.rooms.filter(r=>r.id!==id);
+  saveData(data);
+  closeRoomModal();
+  renderRooms();
+}
+
+/* ---------------- KNOWLEDGE BASE ---------------- */
+
+let pendingKBPdf = null;
+
+function handleKBPdfSelect(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    pendingKBPdf = { name: file.name, data: e.target.result };
+    document.getElementById('kb-pdf-current').textContent = `Selected: ${file.name}`;
+  };
+  reader.readAsDataURL(file);
+}
+
+function pdfLinkHtml(item){
+  if(item.pdfData){
+    return `<a class="pdf-link" href="${item.pdfData}" download="${escapeHtml(item.pdfName||'document.pdf')}">Download ${escapeHtml(item.pdfName||'PDF')}</a>`;
+  }
+  if(item.pdfFile){
+    return `<a class="pdf-link" href="${escapeHtml(item.pdfFile)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(item.pdfFile)}</a>`;
+  }
+  return `<span class="pdf-missing">No PDF attached yet</span>`;
+}
+
+function renderKB(){
+  const q = document.getElementById('search-kb').value.toLowerCase();
+  const catF = document.getElementById('filter-cat').value;
+  const list = document.getElementById('kb-list');
+  const filtered = data.kb.filter(k =>
+    (!catF || k.cat===catF) &&
+    (!q || k.title.toLowerCase().includes(q) || k.content.toLowerCase().includes(q))
+  );
+  list.innerHTML = filtered.map(k => `
+    <div class="card">
+      <h3>${escapeHtml(k.title)}</h3>
+      <span class="tag">${escapeHtml(k.cat)}</span>
+      <button class="btn secondary" style="float:right;" onclick="openKBModal(${k.id})">Edit</button>
+      <p>${escapeHtml(k.content)}</p>
+      <div class="card-footer">${pdfLinkHtml(k)}</div>
+    </div>
+  `).join('');
+  document.getElementById('kb-empty').style.display = filtered.length ? 'none' : 'block';
+}
+
+function openKBModal(id){
+  document.getElementById('kb-modal-bg').classList.add('active');
+  const delBtn = document.getElementById('kb-delete-btn');
+  pendingKBPdf = null;
+  document.getElementById('kb-pdf-file').value = '';
+  if(id){
+    const k = data.kb.find(x=>x.id===id);
+    document.getElementById('kb-modal-title').textContent = 'Edit Guide';
+    document.getElementById('kb-id').value = id;
+    document.getElementById('kb-title').value = k.title;
+    document.getElementById('kb-cat').value = k.cat;
+    document.getElementById('kb-content').value = k.content;
+    document.getElementById('kb-pdf-current').textContent = k.pdfData ? `Currently attached: ${k.pdfName}` : (k.pdfFile ? `Currently linked: ${k.pdfFile}` : 'No PDF attached yet');
+    delBtn.style.display = 'inline-block';
+  } else {
+    document.getElementById('kb-modal-title').textContent = 'Add Guide';
+    document.getElementById('kb-id').value = '';
+    document.getElementById('kb-title').value = '';
+    document.getElementById('kb-cat').value = 'Device Configuration';
+    document.getElementById('kb-content').value = '';
+    document.getElementById('kb-pdf-current').textContent = '';
+    delBtn.style.display = 'none';
+  }
+}
+function closeKBModal(){ document.getElementById('kb-modal-bg').classList.remove('active'); }
+function saveKB(){
+  const title = document.getElementById('kb-title').value.trim();
+  if(!title){ alert('Please enter a title.'); return; }
+  const id = document.getElementById('kb-id').value;
+  const existing = id ? data.kb.find(k=>k.id===Number(id)) : null;
+  const obj = {
+    id: id ? Number(id) : Date.now(),
+    title,
+    cat: document.getElementById('kb-cat').value,
+    content: document.getElementById('kb-content').value.trim(),
+    pdfFile: existing ? existing.pdfFile : '',
+    pdfData: pendingKBPdf ? pendingKBPdf.data : (existing ? existing.pdfData : null),
+    pdfName: pendingKBPdf ? pendingKBPdf.name : (existing ? existing.pdfName : '')
+  };
+  if(id){
+    const idx = data.kb.findIndex(k=>k.id===Number(id));
+    data.kb[idx] = obj;
+  } else {
+    data.kb.push(obj);
+  }
+  saveData(data);
+  closeKBModal();
+  renderKB();
+}
+function deleteKB(){
+  const id = Number(document.getElementById('kb-id').value);
+  data.kb = data.kb.filter(k=>k.id!==id);
+  saveData(data);
+  closeKBModal();
+  renderKB();
+}
+
+/* ---------------- CONFIGURATION GUIDES / MANUALS ---------------- */
+
+let pendingManualPdf = null;
+
+function handleManualPdfSelect(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    pendingManualPdf = { name: file.name, data: e.target.result };
+    document.getElementById('manual-pdf-current').textContent = `Selected: ${file.name}`;
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderManuals(){
+  const q = document.getElementById('search-manuals').value.toLowerCase();
+  const catF = document.getElementById('filter-manual-cat').value;
+  const list = document.getElementById('manuals-list');
+  const filtered = data.manuals.filter(m =>
+    (!catF || m.category===catF) &&
+    (!q || m.title.toLowerCase().includes(q) || (m.notes||'').toLowerCase().includes(q))
+  );
+  list.innerHTML = filtered.map(m => `
+    <div class="card">
+      <h3>${escapeHtml(m.title)}</h3>
+      <span class="tag">${escapeHtml(m.category)}</span>
+      <button class="btn secondary" style="float:right;" onclick="openManualModal(${m.id})">Edit</button>
+      <p>${escapeHtml(m.notes||'')}</p>
+      <div class="card-footer">${pdfLinkHtml(m)}</div>
+    </div>
+  `).join('');
+  document.getElementById('manuals-empty').style.display = filtered.length ? 'none' : 'block';
+}
+
+function openManualModal(id){
+  document.getElementById('manual-modal-bg').classList.add('active');
+  const delBtn = document.getElementById('manual-delete-btn');
+  pendingManualPdf = null;
+  document.getElementById('manual-pdf-file').value = '';
+  if(id){
+    const m = data.manuals.find(x=>x.id===id);
+    document.getElementById('manual-modal-title').textContent = 'Edit Manual';
+    document.getElementById('manual-id').value = id;
+    document.getElementById('manual-title').value = m.title;
+    document.getElementById('manual-cat').value = m.category;
+    document.getElementById('manual-notes').value = m.notes||'';
+    document.getElementById('manual-pdf-current').textContent = m.pdfData ? `Currently attached: ${m.pdfName}` : (m.pdfFile ? `Currently linked: ${m.pdfFile}` : 'No PDF attached yet');
+    delBtn.style.display = 'inline-block';
+  } else {
+    document.getElementById('manual-modal-title').textContent = 'Add Manual';
+    document.getElementById('manual-id').value = '';
+    document.getElementById('manual-title').value = '';
+    document.getElementById('manual-cat').value = 'Audio';
+    document.getElementById('manual-notes').value = '';
+    document.getElementById('manual-pdf-current').textContent = '';
+    delBtn.style.display = 'none';
+  }
+}
+function closeManualModal(){ document.getElementById('manual-modal-bg').classList.remove('active'); }
+function saveManual(){
+  const title = document.getElementById('manual-title').value.trim();
+  if(!title){ alert('Please enter a title.'); return; }
+  const id = document.getElementById('manual-id').value;
+  const existing = id ? data.manuals.find(m=>m.id===Number(id)) : null;
+  const obj = {
+    id: id ? Number(id) : Date.now(),
+    title,
+    category: document.getElementById('manual-cat').value,
+    notes: document.getElementById('manual-notes').value.trim(),
+    pdfFile: existing ? existing.pdfFile : '',
+    pdfData: pendingManualPdf ? pendingManualPdf.data : (existing ? existing.pdfData : null),
+    pdfName: pendingManualPdf ? pendingManualPdf.name : (existing ? existing.pdfName : '')
+  };
+  if(id){
+    const idx = data.manuals.findIndex(m=>m.id===Number(id));
+    data.manuals[idx] = obj;
+  } else {
+    data.manuals.push(obj);
+  }
+  saveData(data);
+  closeManualModal();
+  renderManuals();
+}
+function deleteManual(){
+  const id = Number(document.getElementById('manual-id').value);
+  data.manuals = data.manuals.filter(m=>m.id!==id);
+  saveData(data);
+  closeManualModal();
+  renderManuals();
+}
+
+/* ---------------- SHARED ---------------- */
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'team_hub_backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function importData(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if(imported.rooms && imported.kb){
+        if(!imported.manuals) imported.manuals = [];
+        data = imported;
+        saveData(data);
+        renderRooms(); renderKB(); renderManuals();
+        alert('Import successful.');
+      } else {
+        alert('This file does not look like a valid Team Hub backup.');
+      }
+    } catch(err){
+      alert('Could not read that file.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+renderRooms();
+renderKB();
+renderManuals();
+</script>
+
+</body>
+</html>
